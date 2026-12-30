@@ -18,15 +18,16 @@ Personal skill collection for soumyyy: investigation, learning, writing, code re
 
 - `council`: independent review by the newest **GPT Sol** and the newest **Claude Opus** the host can run, up to three rounds by default. Ask for a single reviewer to use only one.
 - `modernize`: reassess an old PR against current product and architecture before rebasing; recommend modernize, rework, or close.
+- `file-pr`: open a concise PR with a title and description that lead with the problem and why the change matters.
 - `babysit-pr`: monitor a PR through review and CI. In T3 it uses the host watcher; elsewhere it uses the bundled `pr-wait` script.
 
-Invoke with `$council`, `$modernize`, or `$babysit-pr`. These workflows do not grant general permission to merge or publish outside the requested task.
+Invoke with `$council`, `$modernize`, `$file-pr`, or `$babysit-pr`. These workflows do not grant general permission to merge or publish outside the requested task.
 
 `council` picks the models from the host catalog each time it runs. If a member cannot run, it says so instead of substituting another model.
 
 ## Install in Codex
 
-With GitHub CLI authenticated for this private repository, clone it and install the skill folders:
+Clone the repository and install the skill folders:
 
 ```sh
 gh repo clone soumyyy/agent-skills

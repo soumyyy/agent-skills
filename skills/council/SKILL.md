@@ -1,36 +1,54 @@
 ---
 name: council
-description: "Use when the user requests council or a council review. Obtain independent review from GPT Sol 6.1 and Claude Opus 5.5, reconcile evidence-backed findings, and bound follow-up rounds."
+description: "Use when the user requests council or a council review. Get independent reviews from the newest GPT Sol and the newest Claude Opus, reconcile evidence-backed findings, and bound follow-up rounds."
 ---
 
 # Council
 
-Read [runtime compatibility](references/runtime.md). The panel has exactly two members: **OpenAI GPT Sol 6.1** and **Anthropic Claude Opus 5.5**. Do not add Gemini or substitute a different version. This skill reviews; it does not independently authorize publishing or merging.
+Read [runtime compatibility](references/runtime.md). The panel has two members: the newest **OpenAI GPT Sol** and the newest **Anthropic Claude Opus** that the host can run. If the user names a version, use exactly that one. If the user asks for a single reviewer, use only that member under the same rules. This skill reviews; it does not authorize publishing or merging.
 
-## Ground and resolve
+## Scope
 
-State the user's goal, scope, base SHA, exact reviewed head, and relevant checks. Fix known in-scope issues and run covering checks before review. Preserve unrelated work. For a design question, give both reviewers the same requirements and constraints instead of inventing a diff.
+State the goal, what is out of scope, the base SHA, the reviewed head and the check results. Fetch the base first and use one diff command for every round, including untracked files. Leave unrelated changes alone: if they do not separate cleanly by path, stop and ask. Fix known in-scope issues and run the covering checks before review. For a design question, give both reviewers the same requirements and constraints instead of a diff.
 
-In T3 call `orchestrator_capabilities` to resolve the requested versions to actual provider/model IDs and supported high reasoning options. Sol 6.1 may be exposed as `gpt-6.1-sol`; verify it. Resolve Opus 5.5 from the actual catalog, not a guessed slug. If either version cannot be confirmed or launched, report that blocker; do not claim a complete council. Outside T3 use a harness capable of those exact versions, otherwise report the limitation.
+## Pick the models
 
-## Independent review
+In T3 call `orchestrator_capabilities` and choose the highest version listed for each family, using `search` when the short list omits some. Use the exact catalog ID, never a guessed one, and a high reasoning option. Another family from the same provider is not a substitute. If one member cannot run, report it and offer a single review; do not call that a complete council. Outside T3 use a harness that can run both, or report the limitation.
 
-Start one read-only review delegate per member in parallel, with the same goal, repo, base/head, scoped diff command, untracked-file scope, checks and missing checks. Tell each to read surrounding callers, verify claims, preserve scope, and return:
+## Review
 
-- `APPROVE` or `CHANGES` on the specified head.
-- Findings with stable IDs, severity, file and line, evidence, and the smallest fix.
-- A score out of 10, only if the reviewer actually provides one.
+Start one read-only delegate per member in parallel with the same brief:
 
-Delegates must not edit, commit, push, post comments, spawn children, or watch PRs. Do not edit reviewed files while either review runs. Follow each delegate's returned continuation instructions; do not poll.
+```
+Review only. Do not edit, commit, push, comment on PRs, start subagents, or watch PRs.
+Repo: <abs path>  Base: <sha>  Head: <sha>  Intent: <intent>  Out of scope: <scope>  Checks: <results>
+See: git diff <base> [-- <paths>]; git status --short (read untracked files).
+Read the surrounding code and callers. Find bugs, broken callers and mismatches with the intent.
+Flag code, tests or guards the intent does not need. Skip style unless it hides a bug.
+blocker = the intended case is wrong. should = a real bug callers will hit. nit = everything else.
+Reply:
+VERDICT: APPROVE or CHANGES
+S1 [blocker|should|nit] <file>:<line> <claim and evidence>. Fix: <smallest fix> (keep ids stable)
+```
 
-## Reconcile and recheck
+Do not edit reviewed files while a review runs. Follow each delegate's returned instructions; do not poll.
 
-Validate each claim against code or observed behavior. Fix real in-scope bugs with the smallest change. Reject unsupported or out-of-scope requests with evidence. Keep a ledger of findings, decisions, and reviewed heads. Agreement and scores are not substitutes for proof.
+## Reconcile
 
-Default to at most **three full rounds**, unless the user requests another budget. After behavior changes, request fresh reviews from both members on the updated head; follow-up briefs include the original scope, ledger, previous findings and changed code. Recheck only changed behavior and outstanding findings. Nits or prose-only fixes do not require another round. Stop early when both approve the current behavior diff and no substantiated concern remains.
+Check every finding and its severity against the code yourself.
 
-If disagreement persists after two evidence-backed exchanges on a finding, or the round budget ends, report both positions and the unresolved decision. A missing response, failed delegate, or exhausted budget is not approval. Cancel delegates that are no longer needed.
+- Real and in scope: make the smallest fix, and prove it with a focused test when the intent needs one.
+- Wrong: say why, with evidence such as file and line, a test or output.
+- Nit or out of scope: decline in one line and list it as a follow-up.
+
+Keep a ledger of ids, severity, decisions and reviewed heads. Agreement between reviewers is not proof. If review is growing the diff, cut first.
+
+## Rounds
+
+Default to at most **three rounds** unless the user sets another budget. Start another only when a blocker or should is open, or behavior changed after approval. Send fresh reviews on the new head with the original brief, the ledger and the change since the last round, and ask for a check of open ids and changed code only. Stop early when both approve the current behavior and nothing substantiated remains.
+
+If a finding is still disputed after two exchanges, or the budget ends, give both positions and let the user decide. A timeout, failed delegate or exhausted budget is not approval. Cancel delegates you no longer need.
 
 ## Report
 
-Give the reviewed head, actual model versions, round count, verdicts, accepted and declined findings with reasons, verification, and remaining gaps. Record scores only as returned; use `no score` otherwise. When updating a PR is authorized, put the review summary in its description rather than a filler comment. Link the PR through the host after updating it. If there is no authorized PR update, report in the conversation.
+Give the reviewed head, the actual models used, the round count, verdicts, accepted and declined findings with reasons, verification and remaining gaps. When updating a PR is authorized, put this in its description rather than a comment, and link the PR through the host. Otherwise report in the conversation.

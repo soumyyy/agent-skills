@@ -9,7 +9,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 CLAUDE_NOTE = '''## Claude Code compatibility
 
-Use `/skill-name` to invoke skills. Personal skills live in `~/.claude/skills/`; do not write personal Claude skills into Codex or plugin-cache directories. Use the current session's tools and authorization rules. Runtime references apply with these host-specific paths. Resolve supporting workflows from the available skills; if an authoring helper is unavailable, write a scoped SKILL.md directly rather than pretending to invoke it. Use project-scoped history or current conversation context when transcript access is unavailable. Never assume T3 tools or cross-provider model access exists in standalone Claude Code; council and sol-loop must report a missing exact-model route rather than substitute reviewers. References to prose unslopping mean plain-language editing, not the UI-only `unslop` workflow.
+Use `/skill-name` to invoke skills. Personal skills live in `~/.claude/skills/`; do not write personal Claude skills into Codex or plugin-cache directories. Use the current session's tools and authorization rules. Runtime references apply with these host-specific paths. Resolve supporting workflows from the available skills; if an authoring helper is unavailable, write a scoped SKILL.md directly rather than pretending to invoke it. Use project-scoped history or current conversation context when transcript access is unavailable. Never assume T3 tools or cross-provider model access exists in standalone Claude Code; council must report a reviewer it cannot run rather than substitute another. References to prose unslopping mean plain-language editing, not the UI-only `unslop` workflow.
 
 '''
 
